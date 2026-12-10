@@ -30,12 +30,12 @@
 | **真正的新会话** | 不 fork、不复制主会话的记录、摘要、附件、草稿或会话引用；模型只在「跟随」模式下显式应用 |
 | **主草稿隔离** | 引用只写进侧边会话；主输入框和主会话草稿保持原样 |
 | **原生聊天** | 侧边会话复用 DSH 的 Conversation、模型选择、停止、重试和草稿恢复 |
-| **模型来源可选** | DSH 设置 → 侧边提问 里可选「跟随当前对话」或「使用 DSH 默认模型」；跟随会复制当前模型与思考强度 |
+| **模型来源可选** | DSH 设置 → 侧边提问 里可选「跟随当前对话」或「使用侧边提问默认模型」；后者可直接选模型与思考强度，只影响侧边提问 |
 | **原生侧栏** | 标签、分栏、浮动、折叠、关闭都由 DSH 右侧栏管理 |
 | **重复点击保护** | 同一次创建过程中的重复点击不会建出多个会话 |
 | **失败可恢复** | 创建或切换会话失败时保留新会话 ID 和引用暂存，可「恢复打开」同一会话，不重复插入 |
 | **跟随主题与语言** | 只用 DSH 主题令牌；中文和英文界面文案 |
-| **无额外服务** | 没有 HTTP 路由、没有数据库、没有第三方依赖，不读取凭据 |
+| **无额外服务** | 不连接外部服务、没有数据库、没有第三方依赖；只有一个受 DSH 同源/认证检查保护的本地模型路由 |
 
 ## 和已有侧聊插件的区别
 
@@ -96,11 +96,11 @@ dsh plugin --profile web add https://github.com/thomasly/dsh-side-question.git
 | 选项 | 新侧边会话使用什么 |
 | --- | --- |
 | **跟随当前对话** | 读取主会话当前记录的模型和思考强度，应用到新会话 |
-| **使用 DSH 默认模型** | 使用 DSH 设置里的默认模型和思考强度，不复制主会话的选择 |
+| **使用侧边提问默认模型** | 在这个设置项里直接选择模型和思考强度；只用于侧边提问 |
 
-一个需要说明的 DSH 原生行为：**切换会话模型时，DSH 会同时更新全局默认模型。** 所以「跟随」模式改了默认值之后，插件会保存一个稳定的默认选择；切回「使用 DSH 默认模型」时，会恢复你之前保存的默认值，而不是把上次跟随的模型当成默认值。
+「使用侧边提问默认模型」第一次打开时会用 DSH 当前默认值作为初始选择，之后以这里的设置为准。模型和思考强度按浏览器保存在 `localStorage`，不写入 DSH 的全局配置；两台电脑或不同浏览器可以各自选择。
 
-模型来源按浏览器保存在 `localStorage`，不写入 DSH 的全局配置；两台电脑或不同浏览器可以各自选择。默认模型名称和思考强度在设置页里只读显示，可以展开「查看可用模型」浏览当前目录，默认项会标「默认」；实际修改仍在 DSH 的 **设置 → 模型** 里完成。
+**这里的设置不会修改 DSH 的全局默认模型，也不会影响其它会话或功能。** 插件只在新会话打开前，通过一个受 DSH 同源/认证检查保护的本地 Host 路由，对目标会话调用 `agent.model.select`；它不调用会写全局默认的 `session.selectModel`。
 
 如果模型读取或切换失败，侧边会话顶部会显示「模型设置未能应用，侧边会话已使用默认模型」；聊天本身仍可继续，不会因此打不开。
 
@@ -161,7 +161,7 @@ DSH 的新会话仍会按正常配置加载：
 3. **写入引用**：保留新会话的 `SessionReference`，等 `ready` 后通过 `ctx.conversation.input.for(binding.ctx)` 拿到输入框，再调用 `insertQuote(text)` 写入原生引用块。
 4. **打开侧栏**：注册自己的资源协议、标签类型和子 Slot，用 `ctx.sidebarRight.openResource(address, { destination: 'sidebar' })` 打开。标签体通过 `SessionProvider` 绑定新会话，再用 `renderFactorySlot('conversation.content', ...)` 渲染原生聊天。
 5. **防串会话**：异步创建完成后会再次核对 `ctx.sidebarRight.mounted` 是否还是发起时的主会话；不是就停下来，避免把侧栏开到别的会话下面。
-6. **模型来源**：设置页用 DSH 的 `settings.section` 扩展点注册。打开侧栏前读取 `session.modelCatalog` 取得当前默认模型，再根据设置调用 `session.selectModel` 应用「跟随」或恢复「默认」选择；失败时保留默认模型、照常打开侧栏，并在标签顶部显示提示。
+6. **模型来源**：设置页用 DSH 的 `settings.section` 扩展点注册，模型和思考强度直接存在 `localStorage`。打开侧栏前读取 `session.modelCatalog` 取得模型目录，再按设置调用插件 Host 路由 `/dsh-side-question/model`；路由只对目标会话调用 `agent.model.select`，不写全局默认。
 
 ### 目录结构
 
@@ -183,7 +183,7 @@ DSH 的新会话仍会按正常配置加载：
 - 只处理聊天回复里的划选；不拦截文件预览、输入框或其它区域的选区。
 - 侧栏会话的布局、草稿和聊天记录沿用 DSH 自己的浏览器存储和会话存储；插件没有独立的数据库，也不读取历史来重组上下文。
 - 未发送的空会话是否出现在会话列表里，遵循 DSH 自己的空会话筛选规则。
-- 插件不提供 HTTP 路由，因此不存在「网页可调用插件接口」这类跨站风险；它也不会读取或保存任何凭据。
+- 插件只提供一个本地 Host 路由 `/dsh-side-question/model`，用于只改目标会话模型；该路由经 DSH `connection` 的同源/认证检查，不读取或保存凭据。
 
 ## 数据与隐私
 
@@ -191,7 +191,8 @@ DSH 的新会话仍会按正常配置加载：
 - 插件没有自己的服务端、上传接口、遥测或第三方请求。
 - 侧边会话的聊天记录保存在 DSH 的会话存储里；关闭标签不会删除或停止已发送的会话。
 - 临时失败引用只保存在当前页面内存和 Session 持有中；关闭提示、刷新或卸载会放弃这份暂存。
-- 模型来源选择和保存的默认模型只存在当前浏览器的 `localStorage`，不上传、不写入 DSH 全局配置。
+- 模型来源、默认模型和思考强度只存在当前浏览器的 `localStorage`，不上传、不写入 DSH 全局配置。
+- 本地 Host 路由只对目标侧边会话应用模型选择，不写全局默认，也不读取聊天记录或凭据。
 
 ## 卸载
 
@@ -218,16 +219,17 @@ npm pack        # 生成可分发的 tgz
 - 异步切换主会话时不串栏；
 - 失败时暂存引用，恢复同一会话且不重复插入；
 - 卸载、取消、关闭提示时释放资源；
-- 模型来源：跟随模式复制当前选择、默认模式继承 DSH 默认值、跟随改过默认后切回默认能恢复、用户改动默认值时采用新值；
+- 模型来源：跟随模式复制当前选择；默认模式使用插件保存的模型和思考强度（初始从 DSH 当前默认值 seed）；跟随不会覆盖插件默认；
+- Host 路由只对目标会话调用 `agent.model.select`，不写全局默认；
 - 资源协议地址校验和资源流生命周期。
 
 只修改 `src/`，不要直接编辑 `lib/client.js`；构建脚本会覆盖它。
 
 ## 验证状态
 
-- `npm run build`、`npm run check` 通过；`npm test` **33/33 通过**。
-- 已通过本地目录链接安装到当前 `web` profile：0.1.0 首次安装返回 `application: applied`；更新到 0.2.0 后客户端运行时已加载「设置 → 侧边提问」入口。同目录更新不会重新安装，profile 里的版本号可能仍显示 0.1.0，重装后才会刷新。
-- **真实页面交互验收尚未完成**：测试浏览器访问 DSH 时需要认证，没有绕过登录，因此没有对真实划选、设置切换、发送/收流和控制台做端到端验收。详见 [`VERIFICATION.md`](VERIFICATION.md)。
+- `npm run build`、`npm run check` 通过；`npm test` **34/34 通过**。
+- 已通过本地目录链接安装到当前 `web` profile：0.1.0 首次安装返回 `application: applied`；更新到 0.3.0 后重新加载插件，设置入口和 Host 模型路由已注册（无认证请求返回 403，说明路由存在并被 DSH 认证检查拦截）。同目录更新不会重新安装，profile 里的版本号可能仍显示旧值，重装后才会刷新。
+- **真实页面交互验收尚未完成**：测试浏览器访问 DSH 时需要认证，没有绕过登录，因此没有对真实划选、设置里的模型/思考强度选择、Host 路由的浏览器内调用、发送/收流和控制台做端到端验收。详见 [`VERIFICATION.md`](VERIFICATION.md)。
 - 本插件不重写主会话的提示词或聊天记录；它只在新会话里应用模型选择。自动化测试验证的是插件接线和隔离边界，不是对真实模型请求的验收。
 
 ## English summary
@@ -238,9 +240,9 @@ Select text in an assistant reply, click **Side question**, and a fresh sidebar 
 
 It deliberately does **not** fork or copy the main chat. It creates a new ordinary DSH session with the same working directory; normal system instructions, project rules, and enabled global memory still apply. The quote is inserted through DSH's native composer and rendered as ordinary quoted text.
 
-A setting under **DSH Settings → Side question → Model source** chooses whether the new chat follows the current conversation's model and reasoning effort or uses the DSH default. Follow mode copies the current selection; because DSH also updates its global default when a model is switched, the plugin keeps a stable saved default and restores it when you switch back to the default mode. The choice is stored per browser in `localStorage`.
+A setting under **DSH Settings → Side question → Model source** chooses whether the new chat follows the current conversation's model and reasoning effort, or uses a side-question-only default that you select right there. That default is stored per browser in `localStorage` and never changes DSH's global default; a same-origin authenticated Host route applies it to the new session only.
 
-Install from the Plugins page with the repository URL, or install the local directory. Requires DSH Web **0.2.2-rc.5** (declared range `>=0.2.2-rc.5 <0.2.3-0`). No HTTP routes, no credentials, no third-party services.
+Install from the Plugins page with the repository URL, or install the local directory. Requires DSH Web **0.2.2-rc.5** (declared range `>=0.2.2-rc.5 <0.2.3-0`). No external services, no credentials, no third-party services; one same-origin authenticated local route applies the model to the target session.
 
 MIT licensed. Built by [刘阳 (thomasly)](https://github.com/thomasly).
 

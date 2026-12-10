@@ -233,68 +233,68 @@ test('follow mode applies the source model, or the catalog default when the sour
   const fallback = { provider: 'deepseek', model: 'deepseek-chat', reasoningEffort: 'low' }
   const followed = planModelApplication({ mode: MODEL_MODE.follow, sourceSelection: source, catalogDefault: fallback, settings: DEFAULT_SIDE_SETTINGS })
   assert.deepEqual(followed.apply, source)
-  assert.deepEqual(followed.settings.lastApplied, source)
   assert.equal(followed.reason, 'follow')
 
   const fallbackOnly = planModelApplication({ mode: MODEL_MODE.follow, sourceSelection: null, catalogDefault: fallback, settings: DEFAULT_SIDE_SETTINGS })
   assert.deepEqual(fallbackOnly.apply, fallback)
   assert.equal(fallbackOnly.reason, 'followFallback')
-  assert.deepEqual(fallbackOnly.settings.lastApplied, fallback)
 
   const none = planModelApplication({ mode: MODEL_MODE.follow, sourceSelection: null, catalogDefault: null, settings: DEFAULT_SIDE_SETTINGS })
   assert.equal(none.apply, null)
   assert.equal(none.reason, 'noModel')
 })
 
-test('default mode inherits the DSH default and records it', () => {
+test('default mode seeds the plugin default from the catalog until the user chooses', () => {
   const fallback = { provider: 'deepseek', model: 'deepseek-chat' }
   const plan = planModelApplication({ mode: MODEL_MODE.default, sourceSelection: null, catalogDefault: fallback, settings: DEFAULT_SIDE_SETTINGS })
-  assert.equal(plan.apply, null)
-  assert.equal(plan.reason, 'default')
-  assert.deepEqual(plan.settings.defaultSelection, fallback)
-  assert.equal(plan.settings.lastApplied, null)
-})
-
-test('default mode restores the saved default after follow mode changed the global default', () => {
-  const fallback = { provider: 'deepseek', model: 'deepseek-chat' }
-  const followed = { provider: 'deepseek', model: 'deepseek-reasoner', reasoningEffort: 'high' }
-  const plan = planModelApplication({
-    mode: MODEL_MODE.default,
-    sourceSelection: followed,
-    catalogDefault: followed,
-    settings: { mode: MODEL_MODE.default, defaultSelection: fallback, lastApplied: followed },
-  })
   assert.deepEqual(plan.apply, fallback)
-  assert.equal(plan.reason, 'restoreDefault')
-  assert.deepEqual(plan.settings.lastApplied, fallback)
+  assert.equal(plan.reason, 'defaultSeed')
   assert.deepEqual(plan.settings.defaultSelection, fallback)
 })
 
-test('default mode adopts a user-changed DSH default instead of the followed model', () => {
-  const followed = { provider: 'deepseek', model: 'deepseek-reasoner' }
-  const newDefault = { provider: 'deepseek', model: 'deepseek-chat', reasoningEffort: 'max' }
-  const plan = planModelApplication({
-    mode: MODEL_MODE.default,
-    sourceSelection: followed,
-    catalogDefault: newDefault,
-    settings: { mode: MODEL_MODE.default, defaultSelection: followed, lastApplied: followed },
-  })
-  assert.equal(plan.apply, null)
-  assert.equal(plan.reason, 'default')
-  assert.deepEqual(plan.settings.defaultSelection, newDefault)
-  assert.equal(plan.settings.lastApplied, null)
-})
-
-test('default mode does not reapply a default that is already in force', () => {
-  const fallback = { provider: 'deepseek', model: 'deepseek-chat' }
+test('default mode uses the plugin selection even when the DSH default differs', () => {
+  const saved = { provider: 'deepseek', model: 'deepseek-reasoner', reasoningEffort: 'high' }
+  const catalog = { provider: 'deepseek', model: 'deepseek-chat' }
   const plan = planModelApplication({
     mode: MODEL_MODE.default,
     sourceSelection: null,
-    catalogDefault: fallback,
-    settings: { mode: MODEL_MODE.default, defaultSelection: fallback, lastApplied: fallback },
+    catalogDefault: catalog,
+    settings: { mode: MODEL_MODE.default, defaultSelection: saved },
   })
+  assert.deepEqual(plan.apply, saved)
+  assert.equal(plan.reason, 'default')
+  assert.deepEqual(plan.settings.defaultSelection, saved)
+})
+
+test('default mode applies its saved selection even when no catalog default is available', () => {
+  const saved = { provider: 'deepseek', model: 'deepseek-reasoner' }
+  const plan = planModelApplication({
+    mode: MODEL_MODE.default,
+    sourceSelection: null,
+    catalogDefault: null,
+    settings: { mode: MODEL_MODE.default, defaultSelection: saved },
+  })
+  assert.deepEqual(plan.apply, saved)
+  assert.equal(plan.reason, 'default')
+})
+
+test('default mode with neither a saved selection nor a catalog default applies nothing', () => {
+  const plan = planModelApplication({ mode: MODEL_MODE.default, sourceSelection: null, catalogDefault: null, settings: DEFAULT_SIDE_SETTINGS })
   assert.equal(plan.apply, null)
-  assert.equal(plan.settings.lastApplied, null)
+  assert.equal(plan.reason, 'noDefault')
+})
+
+test('follow mode does not overwrite the plugin default selection', () => {
+  const saved = { provider: 'deepseek', model: 'deepseek-chat' }
+  const source = { provider: 'deepseek', model: 'deepseek-reasoner' }
+  const plan = planModelApplication({
+    mode: MODEL_MODE.follow,
+    sourceSelection: source,
+    catalogDefault: saved,
+    settings: { mode: MODEL_MODE.follow, defaultSelection: saved },
+  })
+  assert.deepEqual(plan.apply, source)
+  assert.deepEqual(plan.settings.defaultSelection, saved)
 })
 
 test('already-aborted waits and resources finish immediately', async () => {

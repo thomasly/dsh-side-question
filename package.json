@@ -1,6 +1,6 @@
 {
   "name": "dsh-side-question",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Ask a side question about selected text in a fresh sidebar conversation without copying the main chat history.",
   "type": "module",
   "main": "index.js",
