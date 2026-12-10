@@ -35,7 +35,7 @@
 
 ## 修复记录
 
-- 2026-12-10：设置页首次打开报 `cannot get property "remote" without inject`。原因是客户端插件没有在 Cordis `inject` 中声明 `remote`；已加入 `'remote'`，并补充可展开的可用模型列表。修复后 33/33 测试通过，已推送 GitHub；页面需要刷新以加载新的客户端 bundle。
+- 2026-12-10：设置页首次打开报 `cannot get property "remote" without inject`，补 `remote` 后又报 `cannot get property "remote.session" without inject`。对照官方模型选择插件的声明，客户端 `inject` 需要同时包含 `'remote'` 和 `'remote.session'`；已补齐，并新增可展开的可用模型列表。修复后 33/33 测试通过，已推送 GitHub；页面需要刷新以加载新的客户端 bundle。
 
 ## 仍未完成的页面验收
 

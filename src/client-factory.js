@@ -89,7 +89,7 @@
 `
     return {
       name: 'dsh-side-question/client',
-      inject: ['slots', 'locale', 'sessions', 'conversation', 'resources', 'sidebarRight', 'sidebarRightTabs', 'remote'],
+      inject: ['slots', 'locale', 'sessions', 'conversation', 'resources', 'sidebarRight', 'sidebarRightTabs', 'remote', 'remote.session'],
       apply(ctx) {
         const lifetime = new AbortController()
         ctx.effect(() => () => lifetime.abort(), 'side-question: lifetime')
