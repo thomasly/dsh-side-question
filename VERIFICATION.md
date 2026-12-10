@@ -33,7 +33,11 @@
 - `dsh-side-question.conversation` 子单元已声明、注册并激活；
 - `settings.section` 中出现 `dsh-side-question/client` 的「侧边提问」入口（order 35），并注册了对应图标。
 
-## 未完成的验收
+## 修复记录
+
+- 2026-12-10：设置页首次打开报 `cannot get property "remote" without inject`。原因是客户端插件没有在 Cordis `inject` 中声明 `remote`；已加入 `'remote'`，并补充可展开的可用模型列表。修复后 33/33 测试通过，已推送 GitHub；页面需要刷新以加载新的客户端 bundle。
+
+## 仍未完成的页面验收
 
 浏览器测试工具访问 DSH 测试页面时仍要求认证，没有绕过登录，也没有读取或转移任何认证信息。因此以下项目没有做端到端验收：
 
