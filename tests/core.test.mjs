@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createSideQuestionController, createChatResourceProvider, parseAddress, resourceAddress, waitForAbort } from '../src/core.mjs'
+import { createSideQuestionController, createChatResourceProvider, parseAddress, resourceAddress, waitForAbort, DEFAULT_SIDE_SETTINGS, MODEL_MODE, normalizeSelection, selectionEquals, normalizeSettings, planModelApplication } from '../src/core.mjs'
 
 const deferred = () => { let resolve, reject; const promise = new Promise((a, b) => { resolve = a; reject = b }); return { promise, resolve, reject } }
 function harness(options = {}) {
@@ -193,6 +193,108 @@ test('recovering a failed navigation does not duplicate quote or create a new id
   assert.equal(h.log.filter(x => x[0] === 'create').length, 1)
   assert.equal(h.log.filter(x => x[0] === 'quote').length, 1)
   assert.equal(h.references[0].releases, 1)
+})
+
+test('model hook runs after the quote and before navigation, and cannot block opening', async () => {
+  const h = harness()
+  let hookCalls = 0
+  await h.controller.open('main', 'quote', {
+    beforeOpen: sessionId => { hookCalls += 1; assert.equal(sessionId, 'new-1') },
+  })
+  assert.equal(hookCalls, 1)
+  const quoteIndex = h.log.findIndex(entry => entry[0] === 'quote')
+  const openIndex = h.log.findIndex(entry => entry[0] === 'open')
+  assert.ok(quoteIndex >= 0 && quoteIndex < openIndex)
+
+  const failed = harness()
+  await failed.controller.open('main', 'quote', {
+    beforeOpen: () => { throw new Error('model failed') },
+  })
+  assert.equal(failed.log.filter(entry => entry[0] === 'open').length, 1)
+  assert.equal(failed.references[0].releases, 1)
+})
+
+test('model settings normalize invalid values and compare exact selections', () => {
+  assert.deepEqual(normalizeSelection({ provider: ' deepseek ', model: ' deepseek-chat ', reasoningEffort: ' high ' }), {
+    provider: 'deepseek', model: 'deepseek-chat', reasoningEffort: 'high',
+  })
+  assert.equal(normalizeSelection({ provider: '', model: 'x' }), null)
+  assert.equal(normalizeSelection({ provider: 'p', model: '  ' }), null)
+  assert.equal(normalizeSelection(null), null)
+  assert.equal(normalizeSettings(null).mode, MODEL_MODE.follow)
+  assert.equal(normalizeSettings({ mode: 'unknown' }).mode, MODEL_MODE.follow)
+  assert.equal(normalizeSettings({ mode: 'default' }).mode, MODEL_MODE.default)
+  assert.equal(selectionEquals({ provider: 'p', model: 'm' }, { provider: 'p', model: 'm', reasoningEffort: undefined }), true)
+  assert.equal(selectionEquals({ provider: 'p', model: 'm', reasoningEffort: 'high' }, { provider: 'p', model: 'm' }), false)
+})
+
+test('follow mode applies the source model, or the catalog default when the source has none', () => {
+  const source = { provider: 'deepseek', model: 'deepseek-reasoner', reasoningEffort: 'high' }
+  const fallback = { provider: 'deepseek', model: 'deepseek-chat', reasoningEffort: 'low' }
+  const followed = planModelApplication({ mode: MODEL_MODE.follow, sourceSelection: source, catalogDefault: fallback, settings: DEFAULT_SIDE_SETTINGS })
+  assert.deepEqual(followed.apply, source)
+  assert.deepEqual(followed.settings.lastApplied, source)
+  assert.equal(followed.reason, 'follow')
+
+  const fallbackOnly = planModelApplication({ mode: MODEL_MODE.follow, sourceSelection: null, catalogDefault: fallback, settings: DEFAULT_SIDE_SETTINGS })
+  assert.deepEqual(fallbackOnly.apply, fallback)
+  assert.equal(fallbackOnly.reason, 'followFallback')
+  assert.deepEqual(fallbackOnly.settings.lastApplied, fallback)
+
+  const none = planModelApplication({ mode: MODEL_MODE.follow, sourceSelection: null, catalogDefault: null, settings: DEFAULT_SIDE_SETTINGS })
+  assert.equal(none.apply, null)
+  assert.equal(none.reason, 'noModel')
+})
+
+test('default mode inherits the DSH default and records it', () => {
+  const fallback = { provider: 'deepseek', model: 'deepseek-chat' }
+  const plan = planModelApplication({ mode: MODEL_MODE.default, sourceSelection: null, catalogDefault: fallback, settings: DEFAULT_SIDE_SETTINGS })
+  assert.equal(plan.apply, null)
+  assert.equal(plan.reason, 'default')
+  assert.deepEqual(plan.settings.defaultSelection, fallback)
+  assert.equal(plan.settings.lastApplied, null)
+})
+
+test('default mode restores the saved default after follow mode changed the global default', () => {
+  const fallback = { provider: 'deepseek', model: 'deepseek-chat' }
+  const followed = { provider: 'deepseek', model: 'deepseek-reasoner', reasoningEffort: 'high' }
+  const plan = planModelApplication({
+    mode: MODEL_MODE.default,
+    sourceSelection: followed,
+    catalogDefault: followed,
+    settings: { mode: MODEL_MODE.default, defaultSelection: fallback, lastApplied: followed },
+  })
+  assert.deepEqual(plan.apply, fallback)
+  assert.equal(plan.reason, 'restoreDefault')
+  assert.deepEqual(plan.settings.lastApplied, fallback)
+  assert.deepEqual(plan.settings.defaultSelection, fallback)
+})
+
+test('default mode adopts a user-changed DSH default instead of the followed model', () => {
+  const followed = { provider: 'deepseek', model: 'deepseek-reasoner' }
+  const newDefault = { provider: 'deepseek', model: 'deepseek-chat', reasoningEffort: 'max' }
+  const plan = planModelApplication({
+    mode: MODEL_MODE.default,
+    sourceSelection: followed,
+    catalogDefault: newDefault,
+    settings: { mode: MODEL_MODE.default, defaultSelection: followed, lastApplied: followed },
+  })
+  assert.equal(plan.apply, null)
+  assert.equal(plan.reason, 'default')
+  assert.deepEqual(plan.settings.defaultSelection, newDefault)
+  assert.equal(plan.settings.lastApplied, null)
+})
+
+test('default mode does not reapply a default that is already in force', () => {
+  const fallback = { provider: 'deepseek', model: 'deepseek-chat' }
+  const plan = planModelApplication({
+    mode: MODEL_MODE.default,
+    sourceSelection: null,
+    catalogDefault: fallback,
+    settings: { mode: MODEL_MODE.default, defaultSelection: fallback, lastApplied: fallback },
+  })
+  assert.equal(plan.apply, null)
+  assert.equal(plan.settings.lastApplied, null)
 })
 
 test('already-aborted waits and resources finish immediately', async () => {

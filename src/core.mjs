@@ -32,6 +32,93 @@ export function waitForAbort(signal) {
   return new Promise(resolve => signal.addEventListener('abort', resolve, { once: true }))
 }
 
+/** Model source chosen in the plugin's settings section. */
+export const MODEL_MODE = Object.freeze({ follow: 'follow', default: 'default' })
+
+/** Settings used before the user changes anything. */
+export const DEFAULT_SIDE_SETTINGS = Object.freeze({
+  mode: MODEL_MODE.follow,
+  defaultSelection: null,
+  lastApplied: null,
+})
+
+/**
+ * Normalize one model selection read from a projection, the catalog, or storage.
+ * Omission of `reasoningEffort` means the model's own default.
+ */
+export function normalizeSelection(value) {
+  if (value === null || typeof value !== 'object') return null
+  const provider = typeof value.provider === 'string' ? value.provider.trim() : ''
+  const model = typeof value.model === 'string' ? value.model.trim() : ''
+  if (!provider || !model) return null
+  const effort = typeof value.reasoningEffort === 'string' && value.reasoningEffort.trim()
+    ? value.reasoningEffort.trim()
+    : undefined
+  return { provider, model, ...(effort === undefined ? {} : { reasoningEffort: effort }) }
+}
+
+export function selectionEquals(left, right) {
+  const a = normalizeSelection(left)
+  const b = normalizeSelection(right)
+  if (a === null || b === null) return a === b
+  return a.provider === b.provider && a.model === b.model && a.reasoningEffort === b.reasoningEffort
+}
+
+export function normalizeSettings(value) {
+  const source = value !== null && typeof value === 'object' ? value : {}
+  return {
+    mode: source.mode === MODEL_MODE.default ? MODEL_MODE.default : MODEL_MODE.follow,
+    defaultSelection: normalizeSelection(source.defaultSelection),
+    lastApplied: normalizeSelection(source.lastApplied),
+  }
+}
+
+/**
+ * Decide which model to apply to a newly opened side conversation.
+ *
+ * `follow` copies the source conversation's recorded selection (or the catalog
+ * default when the source has none). `default` lets the new session inherit the
+ * DSH default; if a previous follow mode changed that default, it restores the
+ * last user-known default instead of mistaking the followed model for it.
+ *
+ * Returns `apply` (null when the new session already inherits the right model)
+ * and the settings to persist. A caller that fails to apply the selection must
+ * keep the previous `lastApplied` so the next attempt can retry.
+ */
+export function planModelApplication({ mode, sourceSelection, catalogDefault, settings }) {
+  const current = normalizeSettings(settings)
+  const source = normalizeSelection(sourceSelection)
+  const fallback = normalizeSelection(catalogDefault)
+
+  if (mode === MODEL_MODE.follow) {
+    const target = source ?? fallback
+    if (target === null) return { apply: null, settings: current, reason: 'noModel' }
+    return {
+      apply: target,
+      settings: { ...current, lastApplied: target },
+      reason: source === null ? 'followFallback' : 'follow',
+    }
+  }
+
+  if (fallback === null) return { apply: null, settings: current, reason: 'noDefault' }
+
+  const saved = current.defaultSelection
+  const last = current.lastApplied
+  if (last !== null && saved !== null && selectionEquals(fallback, last) && !selectionEquals(saved, last)) {
+    return {
+      apply: saved,
+      settings: { ...current, defaultSelection: saved, lastApplied: saved },
+      reason: 'restoreDefault',
+    }
+  }
+
+  return {
+    apply: null,
+    settings: { ...current, defaultSelection: fallback, lastApplied: null },
+    reason: 'default',
+  }
+}
+
 // A source-session keyed lock prevents repeated clicks from minting extra chats.
 // This operation lives with the plugin, NOT with the short-lived selection popup.
 export function createSideQuestionController({ sessions, conversation, sidebarRight, signal }) {
@@ -58,6 +145,11 @@ export function createSideQuestionController({ sessions, conversation, sidebarRi
         if (!input.insertQuote(text)) throw new SideQuestionError('quoteFailed', sessionId)
         record.quoted = true
       }
+      if (typeof record.beforeOpen === 'function') {
+        // The callback owns its own reporting; a model failure must not stop the
+        // quote or the chat from opening.
+        try { await record.beforeOpen(sessionId) } catch { /* reported by the callback */ }
+      }
       if (!current(ownerId)) throw new SideQuestionError('navigationChanged', sessionId)
       sidebarRight.openResource(resourceAddress(sessionId), { destination: 'sidebar' })
       completed = true
@@ -75,7 +167,7 @@ export function createSideQuestionController({ sessions, conversation, sidebarRi
       if (completed || signal.aborted) { record.reference?.release(); record.reference = undefined }
     }
   }
-  async function run(sourceId, text) {
+  async function run(sourceId, text, beforeOpen) {
     const ownerId = sidebarRight.mounted.getSnapshot()
     if (!current(ownerId)) throw new SideQuestionError('navigationChanged')
     if (typeof text !== 'string' || !text.trim()) throw new SideQuestionError('emptySelection')
@@ -83,12 +175,12 @@ export function createSideQuestionController({ sessions, conversation, sidebarRi
     if (!source || typeof source.cwd !== 'string' || !source.cwd.trim()) throw new SideQuestionError('missingDirectory')
     // Deliberately allowlist directory only: no history, parent, model or fork.
     const sessionId = await sessions.create({ cwd: source.cwd })
-    return prepare({ sessionId, text, ownerId, quoted: false })
+    return prepare({ sessionId, text, ownerId, quoted: false, beforeOpen })
   }
   return {
-    open(sourceId, text) {
+    open(sourceId, text, options = {}) {
       if (pending.has(sourceId)) return pending.get(sourceId)
-      const operation = run(sourceId, text).finally(() => pending.delete(sourceId))
+      const operation = run(sourceId, text, options.beforeOpen).finally(() => pending.delete(sourceId))
       pending.set(sourceId, operation)
       return operation
     },

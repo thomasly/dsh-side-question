@@ -15,6 +15,17 @@
         invalidAddress: '侧边会话地址无效。', draftConflict: '新会话已有草稿或正在发送，未覆盖原内容。',
         quoteFailed: '引用暂时无法放入输入框，请稍后重试。', cancelled: '插件已关闭，操作已停止。',
         failed: '无法打开侧边会话，请稍后重试。', errorTitle: '侧边提问未打开',
+        settingsNav: '侧边提问', settingsTitle: '侧边提问',
+        settingsIntro: '控制打开侧边提问时使用的模型与思考强度。',
+        settingsModelSource: '模型来源', settingsModelSourceHint: '新开的侧边会话使用哪个模型。',
+        settingsFollow: '跟随当前对话', settingsFollowHint: '使用主会话当前的模型和思考强度。',
+        settingsDefault: '使用 DSH 默认模型', settingsDefaultHint: '使用 DSH 设置中的默认模型和思考强度。',
+        settingsCurrentDefault: '当前 DSH 默认', settingsSavedDefault: '插件保存的默认',
+        settingsEffortDefault: '模型默认', settingsLoading: '正在读取模型…',
+        settingsLoadFailed: '无法读取默认模型。', settingsRetry: '重试',
+        settingsNoteFollow: '跟随模式会把主会话的模型选择应用到新会话。DSH 原生切换模型会同步更新默认模型；切回“默认模型”时，插件会恢复你之前保存的默认选择。',
+        settingsNoteDefault: '侧边会话使用 DSH 设置中的当前默认模型和思考强度；不会复制主会话的模型选择。',
+        settingsModelFallback: '模型设置未能应用，侧边会话已使用默认模型。',
       },
       en: {
         quote: 'Quote text', side: 'Side question', opening: 'Opening…', title: 'Side question',
@@ -29,6 +40,17 @@
         invalidAddress: 'Invalid side chat address.', draftConflict: 'The new chat has a draft or pending submission. Nothing was overwritten.',
         quoteFailed: 'Could not add the quote to the composer. Please retry.', cancelled: 'The plugin was closed. Opening stopped.',
         failed: 'Could not open the side chat. Please try again.', errorTitle: 'Side question could not open',
+        settingsNav: 'Side question', settingsTitle: 'Side question',
+        settingsIntro: 'Choose which model and reasoning effort a new side conversation uses.',
+        settingsModelSource: 'Model source', settingsModelSourceHint: 'Which model a new side conversation uses.',
+        settingsFollow: 'Follow this conversation', settingsFollowHint: 'Use the model and reasoning effort of the current conversation.',
+        settingsDefault: 'Use DSH default model', settingsDefaultHint: 'Use the default model and reasoning effort from DSH settings.',
+        settingsCurrentDefault: 'Current DSH default', settingsSavedDefault: 'Saved by this plugin',
+        settingsEffortDefault: 'Model default', settingsLoading: 'Reading models…',
+        settingsLoadFailed: 'Could not read the default model.', settingsRetry: 'Retry',
+        settingsNoteFollow: 'Follow mode applies the current conversation’s model to the new chat. DSH also updates its default model whenever a model is switched; when you return to “DSH default”, this plugin restores the default it saved earlier.',
+        settingsNoteDefault: 'The side conversation uses the current default model and reasoning effort from DSH settings; it does not copy the main conversation’s selection.',
+        settingsModelFallback: 'The model setting could not be applied; the side conversation is using the default model.',
       },
     }
     const CSS = `
@@ -39,6 +61,21 @@
 .dssq-note{flex:none;margin:0;padding:10px 16px;border-bottom:1px solid var(--dsw-alias-border-l1);color:var(--dsw-alias-label-secondary);font-size:12px;line-height:1.6;overflow-wrap:anywhere}
 .dssq-chat{flex:1;min-height:0;display:flex;flex-direction:column}.dssq-status{padding:20px 16px;font-size:13px;line-height:1.7;color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere}
 .dssq-error{color:var(--dsw-alias-state-error-primary)}.dssq-status code{display:block;white-space:pre-wrap;user-select:text;color:var(--dsw-alias-label-primary)}
+.dssq-warning{flex:none;margin:0;padding:8px 16px;border-bottom:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-state-warn-primary);font-size:12px;line-height:18px;overflow-wrap:anywhere}
+.dssq-settings{max-width:760px;display:flex;flex-direction:column;gap:16px;color:var(--dsw-alias-label-primary)}
+.dssq-settings h2{margin:0;font-size:18px;font-weight:600;line-height:26px}
+.dssq-settingsIntro{margin:0;color:var(--dsw-alias-label-secondary);font-size:13px;line-height:1.6}
+.dssq-settingsCard{border-bottom:.5px solid var(--dsw-alias-border-l2);display:flex;flex-direction:column;gap:10px;padding:16px 0}
+.dssq-settingsRow{display:flex;align-items:flex-start;justify-content:space-between;gap:24px}
+.dssq-settingsTitle{font-size:14px;line-height:20px}
+.dssq-settingsHint{margin-top:4px;color:var(--dsw-alias-label-secondary);font-size:12px;line-height:18px}
+.dssq-segmented{display:inline-flex;flex:none;gap:2px;padding:2px;border:1px solid var(--dsw-alias-border-l2);border-radius:999px;background:var(--dsw-alias-bg-layer-2)}
+.dssq-segment{font:inherit;font-size:13px;line-height:20px;padding:6px 12px;border:0;border-radius:999px;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer;white-space:nowrap}
+.dssq-segment[aria-checked="true"]{background:var(--dsw-alias-bg-overlay);color:var(--dsw-alias-label-primary);box-shadow:0 0 0 1px var(--dsw-alias-border-l2)}
+.dssq-segment:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
+.dssq-defaultLine{font-size:13px;line-height:20px;color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere}
+.dssq-defaultLine strong{color:var(--dsw-alias-label-primary);font-weight:500}
+.dssq-settingsNote{margin:0;color:var(--dsw-alias-label-secondary);font-size:12px;line-height:18px}
 `
     return {
       name: 'dsh-side-question/client',
@@ -48,6 +85,102 @@
         ctx.effect(() => () => lifetime.abort(), 'side-question: lifetime')
         ctx.effect(() => ctx.locale.register(NS, DICT), 'side-question: locale')
         const t = ctx.locale.bind(NS)
+        const SETTINGS_KEY = 'dsh-side-question:model-settings:v1'
+        function readStoredSettings() {
+          try {
+            const raw = globalThis.localStorage?.getItem(SETTINGS_KEY)
+            return normalizeSettings(raw ? JSON.parse(raw) : undefined)
+          } catch { return normalizeSettings(undefined) }
+        }
+        let storedSettings = readStoredSettings()
+        const settingsListeners = new Set()
+        const settingsSource = {
+          getSnapshot: () => storedSettings,
+          subscribe(listener) { settingsListeners.add(listener); return () => settingsListeners.delete(listener) },
+        }
+        function saveSettings(patch) {
+          storedSettings = normalizeSettings({ ...storedSettings, ...patch })
+          try { globalThis.localStorage?.setItem(SETTINGS_KEY, JSON.stringify(storedSettings)) } catch { /* in-memory only */ }
+          for (const listener of settingsListeners) listener()
+        }
+        const modelWarnings = new Map()
+        const modelWarningListeners = new Set()
+        const modelWarningSource = {
+          get: id => (id === undefined ? null : modelWarnings.get(id) ?? null),
+          getSnapshot: () => modelWarnings,
+          subscribe(listener) { modelWarningListeners.add(listener); return () => modelWarningListeners.delete(listener) },
+        }
+        function setModelWarning(id, key) {
+          if (key === null) modelWarnings.delete(id)
+          else modelWarnings.set(id, key)
+          for (const listener of modelWarningListeners) listener()
+        }
+        ctx.effect(() => () => { settingsListeners.clear(); modelWarningListeners.clear(); modelWarnings.clear() }, 'side-question: settings listeners')
+        async function readCatalog() {
+          const remote = ctx.remote
+          if (remote?.session?.modelCatalog === undefined) throw new Error('model catalog is unavailable')
+          const result = await remote.session.modelCatalog()
+          if (!result.ok) throw new Error(result.error?.message ?? 'model catalog is unavailable')
+          return result.value
+        }
+        async function selectChildModel(sessionId, selection) {
+          const remote = ctx.remote
+          if (remote?.session?.selectModel === undefined) throw new Error('model selection is unavailable')
+          const result = await remote.session.selectModel({
+            sessionId,
+            provider: selection.provider,
+            model: selection.model,
+            ...(selection.reasoningEffort === undefined ? {} : { reasoningEffort: selection.reasoningEffort }),
+          })
+          if (!result.ok) throw new Error(result.error?.message ?? 'model selection failed')
+        }
+        function syncDefaultSelection(catalogDefault) {
+          const next = normalizeSelection(catalogDefault)
+          if (next === null) return
+          const current = storedSettings
+          if (current.lastApplied !== null && selectionEquals(next, current.lastApplied)) return
+          if (current.defaultSelection !== null && selectionEquals(current.defaultSelection, next)) return
+          saveSettings({ defaultSelection: next })
+        }
+        async function applySideQuestionModel(sessionId, sourceSelection) {
+          if (lifetime.signal.aborted) return
+          const before = storedSettings
+          try {
+            const catalog = await readCatalog()
+            syncDefaultSelection(catalog.default)
+            if (storedSettings.mode !== before.mode) return
+            const plan = planModelApplication({
+              mode: storedSettings.mode,
+              sourceSelection,
+              catalogDefault: catalog.default,
+              settings: storedSettings,
+            })
+            if (plan.apply !== null) {
+              try {
+                await selectChildModel(sessionId, plan.apply)
+              } catch (error) {
+                if (storedSettings.mode === before.mode) {
+                  saveSettings({ ...plan.settings, lastApplied: storedSettings.lastApplied })
+                  setModelWarning(sessionId, 'settingsModelFallback')
+                }
+                console.error('[dsh-side-question] could not apply the selected model', error)
+                return
+              }
+            }
+            if (storedSettings.mode !== before.mode) return
+            saveSettings(plan.settings)
+            setModelWarning(sessionId, null)
+          } catch (error) {
+            setModelWarning(sessionId, 'settingsModelFallback')
+            console.error('[dsh-side-question] could not read the model catalog', error)
+          }
+        }
+        void (async () => {
+          try {
+            const catalog = await readCatalog()
+            syncDefaultSelection(catalog.default)
+          } catch { /* the settings section retries on open */ }
+        })()
         const controller = createSideQuestionController({ sessions: ctx.sessions, conversation: ctx.conversation, sidebarRight: ctx.sidebarRight, signal: lifetime.signal })
         const chatResources = createChatResourceProvider(ctx.sessions, key => t(Object.hasOwn(DICT.en, key) ? key : 'openFailed'))
         const noticeListeners = new Set()
@@ -74,6 +207,7 @@
         }
         function SelectionActions(props) {
           const translate = useT()
+          const sourceModel = props.useProjection(value => value)
           const [busy, setBusy] = React.useState(false)
           const mounted = React.useRef(false)
           React.useEffect(() => { mounted.current = true; return () => { mounted.current = false } }, [])
@@ -90,9 +224,12 @@
               h('button', { className: 'dssq-button', type: 'button', disabled: busy, 'aria-busy': busy, onClick() {
                 const text = props.readText()
                 if (text === null) return props.dismiss()
+                const sourceSelection = sourceModel?.next ?? sourceModel?.lastUsed ?? null
                 setBusy(true)
                 notify(null)
-                controller.open(props.sessionId, text).then(() => {
+                controller.open(props.sessionId, text, {
+                  beforeOpen: sessionId => applySideQuestionModel(sessionId, sourceSelection),
+                }).then(() => {
                   if (mounted.current) { props.clearSelection(); props.dismiss() }
                 }).catch(error => report(error, props.sessionId)).finally(() => { if (mounted.current) setBusy(false) })
               } }, translate(busy ? 'opening' : 'side'))))
@@ -111,6 +248,78 @@
               } }, translate(busy ? 'opening' : 'recover'))) : null,
             h('button', { type: 'button', className: 'dssq-button', disabled: busy, onClick: () => notify(null) }, translate('dismiss'))))
         }
+        function SettingsIcon(props) {
+          const size = props !== null && typeof props === 'object' && typeof props.size === 'number' ? props.size : 18
+          return h('svg', {
+            width: size, height: size, viewBox: '0 0 36 36', 'aria-hidden': true,
+            fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round',
+          },
+          h('path', { d: 'M8 8.5h20a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2h-8l-5 3.5v-3.5H8a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2Z' }),
+          h('path', { d: 'M22 8.5v17' }),
+          h('path', { d: 'M13 14.3c-2 0-2.5 1.6-2.5 3.7H13v-2.4h-2.2M18.5 14.3c-2 0-2.5 1.6-2.5 3.7h2.5v-2.4h-2.2' }))
+        }
+        function SettingsSection() {
+          const translate = useT()
+          const settings = React.useSyncExternalStore(settingsSource.subscribe, settingsSource.getSnapshot)
+          const [catalog, setCatalog] = React.useState({ status: 'loading' })
+          const [reload, setReload] = React.useState(0)
+          React.useEffect(() => {
+            let active = true
+            setCatalog({ status: 'loading' })
+            readCatalog().then(value => {
+              if (!active) return
+              setCatalog({ status: 'ready', value })
+              syncDefaultSelection(value.default)
+            }).catch(error => {
+              if (active) setCatalog({ status: 'error', message: error instanceof Error ? error.message : String(error) })
+            })
+            return () => { active = false }
+          }, [reload])
+          const defaultSelection = catalog.status === 'ready' ? normalizeSelection(catalog.value.default) : null
+          const describe = selection => {
+            if (selection === null) return ''
+            if (catalog.status !== 'ready') return `${selection.provider} / ${selection.model}`
+            const group = catalog.value.groups.find(candidate => candidate.id === selection.provider)
+            const model = group?.models.find(candidate => candidate.id === selection.model)
+            const effort = selection.reasoningEffort === undefined
+              ? translate('settingsEffortDefault')
+              : model?.reasoning?.efforts.find(candidate => candidate.id === selection.reasoningEffort)?.name ?? selection.reasoningEffort
+            return `${group?.name ?? selection.provider} / ${model?.name ?? selection.model} · ${effort}`
+          }
+          const choose = mode => {
+            if (mode === settings.mode) return
+            if (mode === MODEL_MODE.default) {
+              const nextDefault = defaultSelection !== null && (settings.lastApplied === null || !selectionEquals(defaultSelection, settings.lastApplied))
+                ? defaultSelection
+                : settings.defaultSelection
+              saveSettings({ mode, defaultSelection: nextDefault })
+            } else {
+              saveSettings({ mode })
+            }
+          }
+          const statusLine = catalog.status === 'loading' ? translate('settingsLoading')
+            : catalog.status === 'error' ? translate('settingsLoadFailed')
+              : describe(defaultSelection)
+          return h('section', { className: 'dssq-settings' },
+            h('style', null, CSS),
+            h('h2', null, translate('settingsTitle')),
+            h('p', { className: 'dssq-settingsIntro' }, translate('settingsIntro')),
+            h('div', { className: 'dssq-settingsCard' },
+              h('div', { className: 'dssq-settingsRow' },
+                h('div', null,
+                  h('div', { className: 'dssq-settingsTitle' }, translate('settingsModelSource')),
+                  h('div', { className: 'dssq-settingsHint' }, translate('settingsModelSourceHint'))),
+                h('div', { className: 'dssq-segmented', role: 'radiogroup', 'aria-label': translate('settingsModelSource') },
+                  h('button', { type: 'button', role: 'radio', 'aria-checked': settings.mode === MODEL_MODE.follow, className: 'dssq-segment', onClick: () => choose(MODEL_MODE.follow) }, translate('settingsFollow')),
+                  h('button', { type: 'button', role: 'radio', 'aria-checked': settings.mode === MODEL_MODE.default, className: 'dssq-segment', onClick: () => choose(MODEL_MODE.default) }, translate('settingsDefault')))),
+              h('div', { className: 'dssq-defaultLine' }, translate('settingsCurrentDefault'), ' ', h('strong', null, statusLine)),
+              catalog.status === 'error' ? h('div', { className: 'dssq-settingsHint' }, catalog.message) : null,
+              catalog.status === 'error' ? h('button', { type: 'button', className: 'dssq-button', onClick: () => setReload(value => value + 1) }, translate('settingsRetry')) : null,
+              settings.defaultSelection !== null && catalog.status === 'ready' && defaultSelection !== null && !selectionEquals(settings.defaultSelection, defaultSelection)
+                ? h('div', { className: 'dssq-defaultLine' }, translate('settingsSavedDefault'), ' ', h('strong', null, describe(settings.defaultSelection)))
+                : null,
+              h('p', { className: 'dssq-settingsNote' }, translate(settings.mode === MODEL_MODE.default ? 'settingsNoteDefault' : 'settingsNoteFollow'))))
+        }
         function FixedChatView(props) { return props.renderSlot('conversation.session', { view: 'chat' }) }
         function ConversationBody(props) {
           return props.renderFactorySlot('conversation.content', { variant: 'embedded', phase: 'active', hero: false }, { slots: { views: FixedChatView } })
@@ -120,9 +329,11 @@
           const { tab } = props.useTabInfo()
           const resource = props.useResource(tab.contentId)
           const id = parseAddress(tab.contentId)
+          const warning = React.useSyncExternalStore(modelWarningSource.subscribe, () => modelWarningSource.get(id))
           return h('section', { className: 'dssq-root', 'aria-label': translate('title') },
             h('style', null, CSS),
             h('p', { className: 'dssq-note' }, translate('hint')),
+            warning !== null ? h('div', { className: 'dssq-warning', role: 'status' }, translate(warning)) : null,
             resource.value ? h('div', { className: 'dssq-chat' },
               h(props.SessionProvider, { session: resource.value.reference }, props.renderSlot(CHAT_SLOT, {})))
               : h('div', { className: `dssq-status${resource.status === 'failed' || resource.status === 'none' ? ' dssq-error' : ''}`, role: resource.status === 'loading' ? 'status' : 'alert' },
@@ -140,5 +351,7 @@
         // Unloading restores the stock surface, admission, positioning, and dismissal.
         ctx.slots.inject('conversation.chat.text-interaction', () => ctx.slots.register({ name: 'conversation.chat.text-interaction', key: 'quote', priority: -10 }, SelectionActions))
         ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({ name: 'conversation.input.dock', id: TAB_ID, order: 90 }, Notice))
+        ctx.slots.inject('settings.section', () => ctx.slots.register({ name: 'settings.section', id: TAB_ID, order: 35, label: () => t('settingsNav') }, SettingsSection))
+        ctx.slots.inject('settings.section.icon', () => ctx.slots.register({ name: 'settings.section.icon', id: TAB_ID, order: 35 }, SettingsIcon))
       },
     }

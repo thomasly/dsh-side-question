@@ -16,7 +16,7 @@ test('manifest resources exist and client artifact is one dependency-free lazy m
   assert.equal(definition.id, pkg.name)
   assert.equal(typeof definition.factory, 'function')
   assert.deepEqual([...artifact.matchAll(/require\(['"]([^'"]+)/g)].map(m => m[1]), ['react'])
-  assert.doesNotMatch(artifact, /document\.(body|head)|\.fork\(|\.prompt\(|\.send\(|\.submit\(|openResourceIn|uiConversation\.input|selectModel\(/)
+  assert.doesNotMatch(artifact, /document\.(body|head)|\.fork\(|\.prompt\(|\.send\(|\.submit\(|openResourceIn|uiConversation\.input/)
 })
 
 test('both locale metadata documents and original SVG are distributable', async () => {
@@ -38,6 +38,10 @@ test('client source extends only quote surface and uses dedicated child session 
   assert.match(source, /renderFactorySlot\('conversation.content'/)
   assert.match(source, /view: 'chat'/)
   assert.match(source, /ctx\.effect\(\(\) => ctx\.resources\.register/)
+  assert.match(source, /settings\.section/)
+  assert.match(source, /const remote = ctx\.remote/)
+  assert.match(source, /remote\.session\.selectModel/)
+  assert.match(source, /remote\.session\.modelCatalog/)
   const body = source.slice(source.indexOf('const CSS = `'), source.indexOf('return {', source.indexOf('const CSS = `')))
   assert.doesNotMatch(body, /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i)
 })
