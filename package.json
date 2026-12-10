@@ -33,7 +33,8 @@
     ".": "./index.js",
     "./client": "./lib/client.js",
     "./locale/*.json": "./locale/*.json",
-    "./icon": "./icon.svg"
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
   },
   "files": ["index.js", "lib", "src", "scripts", "tests", "cordis.patch.yml", "locale", "icon.svg", "assets", "README.md", "VERIFICATION.md", "LICENSE"],
   "scripts": {
