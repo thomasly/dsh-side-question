@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Side question",
+    "description": "Select reply text and choose Side question next to Quote text. A fresh sidebar chat receives only the selected quote in its composer; add your question and send when ready. No main chat history is copied and the main draft stays unchanged. Uses native DSH chat, model controls, and sidebar layout. Normal system instructions and enabled global memory still apply. Developed for DSH 0.2.2-rc.5; the built-in quotation component must be enabled."
+  }
+}

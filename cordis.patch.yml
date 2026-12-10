@@ -1,0 +1,4 @@
+- insert:
+    - id: side-question
+      name: dsh-side-question
+      config: {}

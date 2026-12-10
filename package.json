@@ -1,0 +1,59 @@
+{
+  "name": "dsh-side-question",
+  "version": "0.1.0",
+  "description": "Ask a side question about selected text in a fresh sidebar conversation without copying the main chat history.",
+  "type": "module",
+  "main": "index.js",
+  "license": "MIT",
+  "author": "刘阳 (thomasly)",
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "dsh",
+    "deepseek",
+    "side-question",
+    "side-chat",
+    "selection",
+    "quote",
+    "sidebar",
+    "chat",
+    "ai-agent",
+    "web-ui"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/thomasly/dsh-side-question.git"
+  },
+  "homepage": "https://github.com/thomasly/dsh-side-question#readme",
+  "bugs": {
+    "url": "https://github.com/thomasly/dsh-side-question/issues"
+  },
+  "icon": "icon.svg",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./lib/client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": ["index.js", "lib", "src", "scripts", "tests", "cordis.patch.yml", "locale", "icon.svg", "assets", "README.md", "VERIFICATION.md", "LICENSE"],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "check": "node --check index.js && node --check lib/client.js",
+    "prepack": "npm run build && npm run check && npm test"
+  },
+  "engines": { "node": ">=22", "dsh": ">=0.2.2-rc.5 <0.2.3-0" },
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-message-quotes",
+        "@deepseek-ai/dsh-client-resources",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-sidebar-right"
+      ]
+    }
+  }
+}
