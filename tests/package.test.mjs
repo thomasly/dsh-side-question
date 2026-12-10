@@ -39,6 +39,7 @@ test('client source extends only quote surface and uses dedicated child session 
   assert.match(source, /view: 'chat'/)
   assert.match(source, /ctx\.effect\(\(\) => ctx\.resources\.register/)
   assert.match(source, /settings\.section/)
+  assert.match(source, /inject: \[[^\n]*'remote'/)
   assert.match(source, /const remote = ctx\.remote/)
   assert.match(source, /remote\.session\.selectModel/)
   assert.match(source, /remote\.session\.modelCatalog/)
