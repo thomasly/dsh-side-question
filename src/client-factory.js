@@ -71,7 +71,7 @@
 .dssq-settingsHint{margin-top:4px;color:var(--dsw-alias-label-secondary);font-size:12px;line-height:18px}
 .dssq-segmented{display:inline-flex;flex:none;gap:2px;padding:2px;border:1px solid var(--dsw-alias-border-l2);border-radius:999px;background:var(--dsw-alias-bg-layer-2)}
 .dssq-segment{font:inherit;font-size:13px;line-height:20px;padding:6px 12px;border:0;border-radius:999px;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer;white-space:nowrap}
-.dssq-segment[aria-checked="true"]{background:var(--dsw-alias-bg-overlay);color:var(--dsw-alias-label-primary);box-shadow:0 0 0 1px var(--dsw-alias-border-l2)}
+.dssq-segment[aria-pressed="true"]{background:var(--dsw-alias-bg-overlay);color:var(--dsw-alias-label-primary);box-shadow:0 0 0 1px var(--dsw-alias-border-l2)}
 .dssq-segment:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
 .dssq-defaultLine{font-size:13px;line-height:20px;color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere}
 .dssq-defaultLine strong{color:var(--dsw-alias-label-primary);font-weight:500}
@@ -309,9 +309,9 @@
                 h('div', null,
                   h('div', { className: 'dssq-settingsTitle' }, translate('settingsModelSource')),
                   h('div', { className: 'dssq-settingsHint' }, translate('settingsModelSourceHint'))),
-                h('div', { className: 'dssq-segmented', role: 'radiogroup', 'aria-label': translate('settingsModelSource') },
-                  h('button', { type: 'button', role: 'radio', 'aria-checked': settings.mode === MODEL_MODE.follow, className: 'dssq-segment', onClick: () => choose(MODEL_MODE.follow) }, translate('settingsFollow')),
-                  h('button', { type: 'button', role: 'radio', 'aria-checked': settings.mode === MODEL_MODE.default, className: 'dssq-segment', onClick: () => choose(MODEL_MODE.default) }, translate('settingsDefault')))),
+                h('div', { className: 'dssq-segmented', role: 'group', 'aria-label': translate('settingsModelSource') },
+                  h('button', { type: 'button', 'aria-pressed': settings.mode === MODEL_MODE.follow, className: 'dssq-segment', onClick: () => choose(MODEL_MODE.follow) }, translate('settingsFollow')),
+                  h('button', { type: 'button', 'aria-pressed': settings.mode === MODEL_MODE.default, className: 'dssq-segment', onClick: () => choose(MODEL_MODE.default) }, translate('settingsDefault')))),
               h('div', { className: 'dssq-defaultLine' }, translate('settingsCurrentDefault'), ' ', h('strong', null, statusLine)),
               catalog.status === 'error' ? h('div', { className: 'dssq-settingsHint' }, catalog.message) : null,
               catalog.status === 'error' ? h('button', { type: 'button', className: 'dssq-button', onClick: () => setReload(value => value + 1) }, translate('settingsRetry')) : null,
